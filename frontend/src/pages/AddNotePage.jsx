@@ -10,6 +10,8 @@ function AddNotePage({
   createContent,
   setCreateContent,
   isSubmitting,
+  onRequestAirdrop,
+  isAirdropping,
 }) {
   return (
     <section className="mx-auto w-full max-w-6xl text-[#4b1d75]">
@@ -19,6 +21,14 @@ function AddNotePage({
           <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#5a397f]">
             <span>{`Wallet: ${shortAddress(walletAddress)}`}</span>
             <span>{`Balance: ${balance} SOL`}</span>
+            <button
+              type="button"
+              onClick={onRequestAirdrop}
+              disabled={isAirdropping}
+              className="rounded bg-gradient-to-b from-[#8f6ab9] to-[#7a57a2] px-3 py-1 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isAirdropping ? 'Funding...' : 'Free Devnet SOL'}
+            </button>
             <button
               type="button"
               onClick={() => onNavigate('/')}

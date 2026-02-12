@@ -1,4 +1,12 @@
-function HomePage({ walletAddress, balance, onNavigate, onDisconnect, shortAddress }) {
+function HomePage({
+  walletAddress,
+  balance,
+  onNavigate,
+  onDisconnect,
+  shortAddress,
+  onRequestAirdrop,
+  isAirdropping,
+}) {
   return (
     <section className="mx-auto w-full max-w-6xl text-[#4b1d75]">
       <article className="overflow-hidden rounded-3xl border-[8px] border-[#6b2ca3] bg-[#f5f5f6] shadow-[0_20px_46px_rgba(63,25,101,0.2)]">
@@ -7,6 +15,14 @@ function HomePage({ walletAddress, balance, onNavigate, onDisconnect, shortAddre
           <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#5a397f]">
             <span>{`Wallet: ${shortAddress(walletAddress)}`}</span>
             <span>{`Balance: ${balance} SOL`}</span>
+            <button
+              type="button"
+              onClick={onRequestAirdrop}
+              disabled={isAirdropping}
+              className="rounded bg-gradient-to-b from-[#8f6ab9] to-[#7a57a2] px-3 py-1 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isAirdropping ? 'Funding...' : 'Free Devnet SOL'}
+            </button>
             <button
               type="button"
               onClick={onDisconnect}

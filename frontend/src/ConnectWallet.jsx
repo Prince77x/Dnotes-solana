@@ -223,7 +223,20 @@ async function makeClient(walletAddress) {
     )
   }
 
-  return { loadBalance, loadNotes, createNote, editNote, deleteNote }
+  const requestAirdrop = async (solAmount = 1) => {
+    const lamports = Math.floor(solAmount * 1_000_000_000)
+    const signature = await connection.requestAirdrop(ownerPk, lamports)
+    await connection.confirmTransaction(signature, 'confirmed')
+  }
+
+  return {
+    loadBalance,
+    loadNotes,
+    createNote,
+    editNote,
+    deleteNote,
+    requestAirdrop,
+  }
 }
 
 function ConnectWallet() {
@@ -239,6 +252,7 @@ function ConnectWallet() {
   const [isEditing, setIsEditing] = useState(false)
   const [isConnecting, setIsConnecting] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isAirdropping, setIsAirdropping] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
 
@@ -397,6 +411,48 @@ function ConnectWallet() {
     }
   }
 
+  const onRequestAirdrop = async () => {
+    if (!walletAddress) return
+    try {
+      setError('')
+      setIsAirdropping(true)
+      setStatus('Requesting free devnet SOL...')
+      const client = await makeClient(walletAddress)
+      const amounts = [1, 0.5, 0.25, 0.1]
+      let fundedAmount = null
+
+      for (const amount of amounts) {
+        try {
+          await client.requestAirdrop(amount)
+          fundedAmount = amount
+          break
+        } catch (attemptErr) {
+          const msg = String(attemptErr?.message ?? attemptErr)
+          if (!msg.includes('429')) {
+            throw attemptErr
+          }
+        }
+      }
+
+      if (fundedAmount === null) {
+        throw new Error(
+          '429 faucet limited. Open https://faucet.solana.com and request devnet SOL manually.',
+        )
+      }
+
+      await refreshDashboard(walletAddress)
+      setStatus(`Airdrop success: +${fundedAmount} SOL on devnet.`)
+    } catch (airdropErr) {
+      setStatus('Airdrop failed.')
+      setError(
+        airdropErr?.message ??
+          'Faucet limit reached. Use https://faucet.solana.com or try again later.',
+      )
+    } finally {
+      setIsAirdropping(false)
+    }
+  }
+
   if (!walletAddress) {
     return (
       <section className="mx-auto w-full max-w-6xl">
@@ -445,6 +501,8 @@ function ConnectWallet() {
           createContent={createContent}
           setCreateContent={setCreateContent}
           isSubmitting={isSubmitting}
+          onRequestAirdrop={onRequestAirdrop}
+          isAirdropping={isAirdropping}
         />
       ) : null}
 
@@ -469,6 +527,8 @@ function ConnectWallet() {
           saveEdit={saveEdit}
           onDelete={onDelete}
           isSubmitting={isSubmitting}
+          onRequestAirdrop={onRequestAirdrop}
+          isAirdropping={isAirdropping}
         />
       ) : null}
 
@@ -479,6 +539,8 @@ function ConnectWallet() {
           onNavigate={navigate}
           onDisconnect={disconnectWallet}
           shortAddress={shortAddress}
+          onRequestAirdrop={onRequestAirdrop}
+          isAirdropping={isAirdropping}
         />
       ) : null}
 
